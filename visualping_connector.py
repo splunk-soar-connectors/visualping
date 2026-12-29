@@ -4,12 +4,16 @@
 # Licensed under Apache 2.0 (https://www.apache.org/licenses/LICENSE-2.0.txt)
 
 # Python 3 Compatibility imports
-from __future__ import print_function, unicode_literals
 
 # Phantom App imports
+import json
+from urllib.parse import quote
+
 import phantom.app as phantom
-from phantom.base_connector import BaseConnector
+import requests
+from bs4 import BeautifulSoup
 from phantom.action_result import ActionResult
+from phantom.base_connector import BaseConnector
 
 from visualping_consts import (
     ERR_CODE_MSG,
@@ -18,10 +22,6 @@ from visualping_consts import (
     PARSE_ERR_MSG,
     UNEXPECTED_RESPONSE_MSG,
 )
-import requests
-import json
-from bs4 import BeautifulSoup
-from urllib.parse import quote
 
 
 class RetVal(tuple):
@@ -33,7 +33,7 @@ class VisualpingConnector(BaseConnector):
     def __init__(self):
 
         # Call the BaseConnectors init first
-        super(VisualpingConnector, self).__init__()
+        super().__init__()
 
         self._state = None
 
@@ -85,9 +85,9 @@ class VisualpingConnector(BaseConnector):
 
         try:
             if error_code in ERR_CODE_MSG:
-                error_text = "Error Message: {0}".format(error_msg)
+                error_text = f"Error Message: {error_msg}"
             else:
-                error_text = "Error Code: {0}. Error Message: {1}".format(error_code, error_msg)
+                error_text = f"Error Code: {error_code}. Error Message: {error_msg}"
         except Exception:
             self.debug_print(PARSE_ERR_MSG)
             error_text = PARSE_ERR_MSG
@@ -101,9 +101,7 @@ class VisualpingConnector(BaseConnector):
         return RetVal(
             action_result.set_status(
                 phantom.APP_ERROR,
-                "Status code: {}. Empty response and no information in the header".format(
-                    response.status_code
-                ),
+                f"Status code: {response.status_code}. Empty response and no information in the header",
             ),
             None,
         )
@@ -128,7 +126,7 @@ class VisualpingConnector(BaseConnector):
         except Exception:
             error_text = "Cannot parse error details"
 
-        message = "Status Code: {0}. Data from server:\n{1}\n".format(status_code, error_text)
+        message = f"Status Code: {status_code}. Data from server:\n{error_text}\n"
 
         message = message.replace("{", "{{").replace("}", "}}")
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
@@ -142,7 +140,7 @@ class VisualpingConnector(BaseConnector):
             return RetVal(
                 action_result.set_status(
                     phantom.APP_ERROR,
-                    "Unable to parse JSON response. Error: {0}".format(error_message),
+                    f"Unable to parse JSON response. Error: {error_message}",
                 ),
                 None,
             )
@@ -202,12 +200,12 @@ class VisualpingConnector(BaseConnector):
             request_func = getattr(requests, method)
         except AttributeError:
             return RetVal(
-                action_result.set_status(phantom.APP_ERROR, "Invalid method: {0}".format(method)),
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"),
                 resp_json,
             )
 
         # Create a URL to connect to
-        url = "{}{}".format(self._base_url, endpoint)
+        url = f"{self._base_url}{endpoint}"
 
         try:
             r = request_func(
@@ -232,7 +230,7 @@ class VisualpingConnector(BaseConnector):
             return RetVal(
                 action_result.set_status(
                     phantom.APP_ERROR,
-                    "Error Connecting to server. {0}".format(error_message),
+                    f"Error Connecting to server. {error_message}",
                 ),
                 resp_json,
             )
@@ -242,7 +240,7 @@ class VisualpingConnector(BaseConnector):
     def _handle_test_connectivity(self, param):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        self.save_progress("Connecting to {}{} endpoint".format(self._base_url, HEALTH_ENDPOINT))
+        self.save_progress(f"Connecting to {self._base_url}{HEALTH_ENDPOINT} endpoint")
         # make rest call
         ret_val, response = self._make_rest_call(
             HEALTH_ENDPOINT, action_result, params=None, headers=None
@@ -261,7 +259,7 @@ class VisualpingConnector(BaseConnector):
         return action_result.set_status(phantom.APP_ERROR)
 
     def _handle_list_jobs(self, param):
-        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
+        self.save_progress(f"In action handler for: {self.get_action_identifier()}")
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -288,7 +286,7 @@ class VisualpingConnector(BaseConnector):
                 return action_result.set_status(phantom.APP_ERROR, UNEXPECTED_RESPONSE_MSG)
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            self.debug_print("Error message: {}".format(error_message))
+            self.debug_print(f"Error message: {error_message}")
             return action_result.set_status(phantom.APP_ERROR, UNEXPECTED_RESPONSE_MSG)
 
         # Add a dictionary that is made up of the most important values from data into the summary
@@ -298,7 +296,7 @@ class VisualpingConnector(BaseConnector):
         return action_result.set_status(phantom.APP_SUCCESS, "Successfully fetched the job(s)")
 
     def _handle_show_result(self, param):
-        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
+        self.save_progress(f"In action handler for: {self.get_action_identifier()}")
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -307,7 +305,7 @@ class VisualpingConnector(BaseConnector):
         # make rest call
         # for some reason the /api/job/lastresult returns a ContentType: text/html json response
         ret_val, response = self._make_rest_call(
-            "/api/job/lastresult/{0}".format(job_id),
+            f"/api/job/lastresult/{job_id}",
             action_result,
             params=None,
             headers=None,
@@ -333,13 +331,13 @@ class VisualpingConnector(BaseConnector):
             summary["percentDifference"] = response["PercentDifference"]
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            self.debug_print("Error message: {}".format(error_message))
+            self.debug_print(f"Error message: {error_message}")
             return action_result.set_status(phantom.APP_ERROR, UNEXPECTED_RESPONSE_MSG)
 
         return action_result.set_status(phantom.APP_SUCCESS, "Successfully fetched the result")
 
     def _handle_get_images(self, param):
-        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
+        self.save_progress(f"In action handler for: {self.get_action_identifier()}")
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -347,7 +345,7 @@ class VisualpingConnector(BaseConnector):
 
         # make rest call
         ret_val, response = self._make_rest_call(
-            "/api/job/lastimage/{0}".format(id),
+            f"/api/job/lastimage/{id}",
             action_result,
             params=None,
             headers=None,
@@ -373,7 +371,7 @@ class VisualpingConnector(BaseConnector):
             summary["image_diff"] = response["image_diff"]
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            self.debug_print("Error message: {}".format(error_message))
+            self.debug_print(f"Error message: {error_message}")
             return action_result.set_status(phantom.APP_ERROR, UNEXPECTED_RESPONSE_MSG)
 
         return action_result.set_status(phantom.APP_SUCCESS, "Successfully fetched the images")
@@ -384,7 +382,7 @@ class VisualpingConnector(BaseConnector):
         # Get the action that we are supposed to execute for this App Run
         action_id = self.get_action_identifier()
 
-        self.debug_print("action_id: {}".format(self.get_action_identifier()))
+        self.debug_print(f"action_id: {self.get_action_identifier()}")
 
         if action_id == "test_connectivity":
             ret_val = self._handle_test_connectivity(param)
@@ -407,8 +405,9 @@ class VisualpingConnector(BaseConnector):
 
 
 def main():
-    import pudb
     import argparse
+
+    import pudb
 
     pudb.set_trace()
 
