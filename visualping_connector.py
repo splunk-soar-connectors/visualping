@@ -87,9 +87,7 @@ class VisualpingConnector(BaseConnector):
             if error_code in ERR_CODE_MSG:
                 error_text = "Error Message: {0}".format(error_msg)
             else:
-                error_text = "Error Code: {0}. Error Message: {1}".format(
-                    error_code, error_msg
-                )
+                error_text = "Error Code: {0}. Error Message: {1}".format(error_code, error_msg)
         except Exception:
             self.debug_print(PARSE_ERR_MSG)
             error_text = PARSE_ERR_MSG
@@ -130,9 +128,7 @@ class VisualpingConnector(BaseConnector):
         except Exception:
             error_text = "Cannot parse error details"
 
-        message = "Status Code: {0}. Data from server:\n{1}\n".format(
-            status_code, error_text
-        )
+        message = "Status Code: {0}. Data from server:\n{1}\n".format(status_code, error_text)
 
         message = message.replace("{", "{{").replace("}", "}}")
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
@@ -187,8 +183,10 @@ class VisualpingConnector(BaseConnector):
             return self._process_empty_response(r, action_result)
 
         # everything else is actually an error at this point
-        message = "Can't process response from server. Status Code: {0} Data from server: {1}".format(
-            r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+        message = (
+            "Can't process response from server. Status Code: {0} Data from server: {1}".format(
+                r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+            )
         )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
@@ -204,9 +202,7 @@ class VisualpingConnector(BaseConnector):
             request_func = getattr(requests, method)
         except AttributeError:
             return RetVal(
-                action_result.set_status(
-                    phantom.APP_ERROR, "Invalid method: {0}".format(method)
-                ),
+                action_result.set_status(phantom.APP_ERROR, "Invalid method: {0}".format(method)),
                 resp_json,
             )
 
@@ -222,22 +218,15 @@ class VisualpingConnector(BaseConnector):
             )
         except requests.exceptions.InvalidSchema:
             error_message = (
-                "Error connecting to server. No connection adapters were found for %s"
-                % (url)
+                "Error connecting to server. No connection adapters were found for %s" % (url)
             )
-            return RetVal(
-                action_result.set_status(phantom.APP_ERROR, error_message), resp_json
-            )
+            return RetVal(action_result.set_status(phantom.APP_ERROR, error_message), resp_json)
         except requests.exceptions.InvalidURL:
             error_message = "Error connecting to server. Invalid URL %s" % (url)
-            return RetVal(
-                action_result.set_status(phantom.APP_ERROR, error_message), resp_json
-            )
+            return RetVal(action_result.set_status(phantom.APP_ERROR, error_message), resp_json)
         except requests.exceptions.ConnectionError:
             error_message = "Error Details: Connection refused from the server"
-            return RetVal(
-                action_result.set_status(phantom.APP_ERROR, error_message), resp_json
-            )
+            return RetVal(action_result.set_status(phantom.APP_ERROR, error_message), resp_json)
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
             return RetVal(
@@ -253,9 +242,7 @@ class VisualpingConnector(BaseConnector):
     def _handle_test_connectivity(self, param):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        self.save_progress(
-            "Connecting to {}{} endpoint".format(self._base_url, HEALTH_ENDPOINT)
-        )
+        self.save_progress("Connecting to {}{} endpoint".format(self._base_url, HEALTH_ENDPOINT))
         # make rest call
         ret_val, response = self._make_rest_call(
             HEALTH_ENDPOINT, action_result, params=None, headers=None
@@ -274,9 +261,7 @@ class VisualpingConnector(BaseConnector):
         return action_result.set_status(phantom.APP_ERROR)
 
     def _handle_list_jobs(self, param):
-        self.save_progress(
-            "In action handler for: {0}".format(self.get_action_identifier())
-        )
+        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -298,13 +283,9 @@ class VisualpingConnector(BaseConnector):
                 if "active" in jobs:
                     active_jobs = jobs["active"]
                 else:
-                    return action_result.set_status(
-                        phantom.APP_SUCCESS, "No active jobs found"
-                    )
+                    return action_result.set_status(phantom.APP_SUCCESS, "No active jobs found")
             else:
-                return action_result.set_status(
-                    phantom.APP_ERROR, UNEXPECTED_RESPONSE_MSG
-                )
+                return action_result.set_status(phantom.APP_ERROR, UNEXPECTED_RESPONSE_MSG)
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
             self.debug_print("Error message: {}".format(error_message))
@@ -314,14 +295,10 @@ class VisualpingConnector(BaseConnector):
         summary = action_result.update_summary({})
         summary["active_jobs"] = active_jobs
 
-        return action_result.set_status(
-            phantom.APP_SUCCESS, "Successfully fetched the job(s)"
-        )
+        return action_result.set_status(phantom.APP_SUCCESS, "Successfully fetched the job(s)")
 
     def _handle_show_result(self, param):
-        self.save_progress(
-            "In action handler for: {0}".format(self.get_action_identifier())
-        )
+        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -359,14 +336,10 @@ class VisualpingConnector(BaseConnector):
             self.debug_print("Error message: {}".format(error_message))
             return action_result.set_status(phantom.APP_ERROR, UNEXPECTED_RESPONSE_MSG)
 
-        return action_result.set_status(
-            phantom.APP_SUCCESS, "Successfully fetched the result"
-        )
+        return action_result.set_status(phantom.APP_SUCCESS, "Successfully fetched the result")
 
     def _handle_get_images(self, param):
-        self.save_progress(
-            "In action handler for: {0}".format(self.get_action_identifier())
-        )
+        self.save_progress("In action handler for: {0}".format(self.get_action_identifier()))
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -403,9 +376,7 @@ class VisualpingConnector(BaseConnector):
             self.debug_print("Error message: {}".format(error_message))
             return action_result.set_status(phantom.APP_ERROR, UNEXPECTED_RESPONSE_MSG)
 
-        return action_result.set_status(
-            phantom.APP_SUCCESS, "Successfully fetched the images"
-        )
+        return action_result.set_status(phantom.APP_SUCCESS, "Successfully fetched the images")
 
     def handle_action(self, param):
         ret_val = phantom.APP_SUCCESS
