@@ -19,8 +19,8 @@
         }
     ],
     "license": "Copyright (c) 2021-2026 Splunk Inc.",
-    "app_version": "2.0.0",
-    "utctime_updated": "2026-07-21T10:49:20.847292Z",
+    "app_version": "2.1.0",
+    "utctime_updated": "2026-12-31T23:31:54.252648Z",
     "package_name": "phantom_visualping",
     "main_module": "visualping_connector.py",
     "min_phantom_version": "7.0.0",
